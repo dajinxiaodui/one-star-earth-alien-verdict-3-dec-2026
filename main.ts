@@ -16,13 +16,22 @@ import { strict as assert } from "node:assert";
 const line =
   "One star: the heating cuts out every twelve hours and the staff just call it 'night', so I spent half my holiday shivering in the dark, waiting for the sun to return. I asked for a refund and got a leaflet on 'seasons'; I will not be rebooking.";
 
+function sentenceCount(text: string): number {
+  // Count sentences by splitting after sentence-ending punctuation.
+  return text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 0).length;
+}
+
 // Gate: entry.txt must be UTF-8 text of 1 to 250 characters, not only
 // whitespace - an entry outside the gate is never judged. The trailing
 // newline counts toward the total, so the line plus newline must fit.
-assert.ok(line.length + 1 >= 1 && line.length + 1 <= 250, `entry.txt gate is 1-250 characters; this line plus newline is ${line.length + 1} characters`);
+assert.ok(
+  line.length + 1 >= 1 && line.length + 1 <= 250,
+  `entry.txt gate is 1-250 characters; this line plus newline is ${line.length + 1} characters`,
+);
 assert.ok(line.trim().length > 0, "entry.txt gate requires non-whitespace text");
+assert.ok(!line.includes("\n"), "entry must be a single line");
 // Two sentences at most, per the task.
-assert.ok(line.split(/(?<=[.!?])\s+/).length <= 2, "entry must be at most two sentences");
+assert.ok(sentenceCount(line) <= 2, `entry must be at most two sentences; got ${sentenceCount(line)}`);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
@@ -34,6 +43,9 @@ writeFileSync(outPath, line + "\n", "utf8");
 const written = readFileSync(outPath, "utf8");
 assert.equal(written, line + "\n", "entry.txt on disk differs from the line");
 assert.ok(!written.slice(0, -1).includes("\n"), "entry.txt must be a single block of text");
-assert.ok(written.length >= 1 && written.length <= 250, `entry.txt gate is 1-250 characters; file is ${written.length} characters`);
-assert.ok(written.trim().split(/(?<=[.!?])\s+/).length <= 2, "entry.txt must be at most two sentences");
+assert.ok(
+  written.length >= 1 && written.length <= 250,
+  `entry.txt gate is 1-250 characters; file is ${written.length} characters`,
+);
+assert.ok(sentenceCount(written.trim()) <= 2, "entry.txt must be at most two sentences");
 console.error(`wrote ${outPath}: ${written.length} characters (line ${line.length} + newline)`);
